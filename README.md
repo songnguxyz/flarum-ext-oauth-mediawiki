@@ -31,13 +31,15 @@ php flarum cache:clear
    - Go to `Special:OAuthConsumerRegistration/propose` on your wiki
    - Select "**OAuth 2.0**" as the OAuth protocol version (`Propose an OAuth 2.0 client`)
    - Fill in the required details, including the callback URL from your Flarum OAuth settings
-   - Request the necessary grants (at minimum: `mwoauth-authonly` for authentication)
+   - Request the necessary grants (at minimum: `mwoauth-authonlyprivate` / "User identity verification only with ability to read real name and email address" so MediaWiki returns the user's confirmed email address; if you also want block reason/expiry details from `api.php`, ensure API read access is permitted)
    - Note down the **Client Key** and **Client Secret** provided
 
 3) In your Flarum admin panel, enable this extension and configure:
    - **MediaWiki Base URL**: Your MediaWiki REST API base URL (e.g., `https://yourwiki.example.com/w/rest.php`). This is the URL where the OAuth2 endpoints are available.
-   - **Client Key**: The client Key from step 2
+   - **Client Key**: The client key from step 2
    - **Client Secret**: The client secret from step 2
+   - **User Agent** *(optional)*: Custom `User-Agent` header sent on requests to MediaWiki (recommended for Wikimedia wikis)
+   - **Provider Icon** *(optional)*: Custom FontAwesome icon class (defaults to `fab fa-wikipedia-w`)
 
 4) Log in with MediaWiki!
 
@@ -45,5 +47,6 @@ php flarum cache:clear
 
 - [Packagist](https://packagist.org/packages/songnguxyz/oauth-mediawiki)
 - [GitHub](https://github.com/songnguxyz/flarum-ext-oauth-mediawiki)
+- [Changelog](CHANGELOG.md)
 - [MediaWiki OAuth Documentation](https://www.mediawiki.org/wiki/OAuth/For_Developers)
 - [Help translate the extension!](https://hosted.weblate.org/projects/flarum-ext-oauth-mediawiki/)

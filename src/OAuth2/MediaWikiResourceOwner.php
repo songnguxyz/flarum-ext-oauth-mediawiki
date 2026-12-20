@@ -65,7 +65,7 @@ class MediaWikiResourceOwner implements ResourceOwnerInterface
      */
     public function getEmail()
     {
-        return $this->response['email'] ?? null;
+        return !empty($this->response['email']) ? (string) $this->response['email'] : null;
     }
 
     /**
@@ -115,7 +115,7 @@ class MediaWikiResourceOwner implements ResourceOwnerInterface
      */
     public function isEmailConfirmed()
     {
-        return !empty($this->response['confirmed_email']);
+        return ($this->response['confirmed_email'] ?? $this->response['email_verified'] ?? false) === true;
     }
 
     /**
@@ -125,7 +125,7 @@ class MediaWikiResourceOwner implements ResourceOwnerInterface
      */
     public function isBlocked()
     {
-        return !empty($this->response['blocked']);
+        return ($this->response['blocked'] ?? false) === true;
     }
 
     /**

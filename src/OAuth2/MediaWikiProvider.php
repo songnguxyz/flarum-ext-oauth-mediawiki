@@ -24,7 +24,7 @@ class MediaWikiProvider extends AbstractProvider
     /**
      * @var string
      */
-    protected $baseUrl;
+    protected $baseUrl = '';
 
     /**
      * @var string|null
@@ -40,11 +40,11 @@ class MediaWikiProvider extends AbstractProvider
         parent::__construct($options, $collaborators);
 
         if (isset($options['baseUrl'])) {
-            $this->baseUrl = rtrim($options['baseUrl'], '/');
+            $this->baseUrl = rtrim((string) $options['baseUrl'], '/');
         }
 
         if (!empty($options['userAgent'])) {
-            $this->userAgent = $options['userAgent'];
+            $this->userAgent = (string) $options['userAgent'];
         }
     }
 
@@ -100,9 +100,20 @@ class MediaWikiProvider extends AbstractProvider
     protected function checkResponse(ResponseInterface $response, $data)
     {
         if ($response->getStatusCode() >= 400) {
-            $message = isset($data['error_description']) ? $data['error_description'] : (isset($data['error']) ? $data['error'] : 'Unknown error');
+            if (is_array($data)) {
+                $message = $data['error_description']
+                    ?? $data['message']
+                    ?? $data['error']
+                    ?? $response->getReasonPhrase()
+                    ?: 'Unknown error';
+            } else {
+                $message = trim((string) $data) !== ''
+                    ? (string) $data
+                    : ($response->getReasonPhrase() ?: 'Unknown error');
+            }
+
             throw new IdentityProviderException(
-                $message,
+                (string) $message,
                 $response->getStatusCode(),
                 $response
             );
@@ -118,17 +129,51 @@ class MediaWikiProvider extends AbstractProvider
      */
     protected function createResourceOwner(array $response, AccessToken $token)
     {
-        // Fetch block information from MediaWiki API
-        $blockInfo = $this->fetchBlockInfo($token);
-        
-        // Merge block information into the response
-        if ($blockInfo !== null) {
-            $response = array_merge($response, $blockInfo);
+        // Only query MediaWiki Action API for block details when the profile indicates
+        // the user is blocked, avoiding an unnecessary extra HTTP request on normal logins
+        // and never overwriting a blocked=true status with false.
+        if (!empty($response['blocked'])) {
+            $blockInfo = $this->fetchBlockInfo($token);
+
+            if ($blockInfo !== null) {
+                $blockInfo['blocked'] = true;
+                $response = array_merge($response, $blockInfo);
+            }
         }
-        
+
         return new MediaWikiResourceOwner($response);
     }
-    
+
+    /**
+     * Build the MediaWiki Action API URL derived from the configured REST base URL.
+     *
+     * @return string|null
+     */
+    protected function buildActionApiUrl(): ?string
+    {
+        $parsedUrl = parse_url($this->baseUrl);
+
+        if ($parsedUrl === false || empty($parsedUrl['host'])) {
+            return null;
+        }
+
+        $path = $parsedUrl['path'] ?? '';
+
+        // Replace /rest.php with /api.php if present, otherwise append /api.php
+        if (strpos($path, '/rest.php') !== false) {
+            $path = str_replace('/rest.php', '/api.php', $path);
+        } else {
+            $path = rtrim($path, '/') . '/api.php';
+        }
+
+        $port = !empty($parsedUrl['port']) ? ':' . $parsedUrl['port'] : '';
+
+        return ($parsedUrl['scheme'] ?? 'https') . '://'
+            . $parsedUrl['host']
+            . $port
+            . $path;
+    }
+
     /**
      * Fetch block information for the authenticated user from MediaWiki API.
      *
@@ -138,44 +183,26 @@ class MediaWikiProvider extends AbstractProvider
     protected function fetchBlockInfo(AccessToken $token)
     {
         try {
-            // Construct the MediaWiki API URL for userinfo query
-            // Parse the base URL to properly construct the API endpoint
-            $parsedUrl = parse_url($this->baseUrl);
-            
-            if ($parsedUrl === false) {
+            $apiUrl = $this->buildActionApiUrl();
+
+            if ($apiUrl === null) {
                 return null;
             }
-            
-            // Build the base path
-            $path = $parsedUrl['path'] ?? '';
-            
-            // Replace /rest.php with /api.php if present, otherwise append /api.php
-            if (strpos($path, '/rest.php') !== false) {
-                $path = str_replace('/rest.php', '/api.php', $path);
-            } else {
-                $path = rtrim($path, '/') . '/api.php';
-            }
-            
-            // Reconstruct the URL
-            $apiUrl = ($parsedUrl['scheme'] ?? 'https') . '://' 
-                    . ($parsedUrl['host'] ?? '') 
-                    . ($parsedUrl['port'] ? ':' . $parsedUrl['port'] : '')
-                    . $path;
-            
+
             $url = $apiUrl . '?' . http_build_query([
                 'action' => 'query',
                 'meta' => 'userinfo',
                 'uiprop' => 'blockinfo',
                 'format' => 'json',
             ]);
-            
+
             $request = $this->getAuthenticatedRequest('GET', $url, $token);
             $response = $this->getParsedResponse($request);
-            
+
             // Extract block information from the response
-            if (isset($response['query']['userinfo'])) {
+            if (is_array($response) && isset($response['query']['userinfo'])) {
                 $userinfo = $response['query']['userinfo'];
-                
+
                 return [
                     'blocked' => isset($userinfo['blockid']),
                     'blockexpiry' => $userinfo['blockexpiry'] ?? null,
@@ -183,17 +210,12 @@ class MediaWikiProvider extends AbstractProvider
                 ];
             }
         } catch (IdentityProviderException $e) {
-            // Authentication or API errors
-            // Silently fail to allow authentication to continue
-            // Security note: Failed block checks may allow blocked users to authenticate
-            // In production, consider logging: error_log('MediaWiki block check failed: ' . $e->getMessage());
-        } catch (\Exception $e) {
-            // Other errors
-            // Silently fail to allow authentication to continue
-            // Security note: Failed block checks may allow blocked users to authenticate
-            // In production, consider logging: error_log('MediaWiki block check error: ' . $e->getMessage());
+            // Authentication or API errors (e.g. consumer lacks API grants)
+            // Fall back to the blocked flag already present in the OAuth2 profile response
+        } catch (\Throwable $e) {
+            // Network or parsing errors; fall back to the profile's blocked flag
         }
-        
+
         return null;
     }
 

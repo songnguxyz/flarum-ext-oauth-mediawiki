@@ -1,32 +1,62 @@
-name: JavaScript
+name: CI
 
 on:
   push:
     branches:
-      - master
+      - main
+  pull_request:
+    branches:
+      - main
 
 jobs:
-  build:
-    name: JS / Build
+  php:
+    name: PHP / Lint & Unit Tests
     runs-on: ubuntu-latest
 
     steps:
       - name: Check out code
-        uses: actions/checkout@v2
+        uses: actions/checkout@v4
 
-      - name: Restore npm cache
-        uses: actions/cache@v2
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
         with:
-          path: ~/.npm
-          key: ${{ runner.os }}-node-${{ hashFiles('js/package-lock.json') }}
-          restore-keys: |
-            ${{ runner.os }}-node-
+          php-version: '8.3'
+          coverage: none
 
-      # Our action will install npm, cd into `./js`, run `npm run build` and
-      # `npm run build-typings`, then commit and upload any changes
+      - name: Validate composer.json
+        run: composer validate --strict
+
+      - name: Install PHP dependencies
+        env:
+          COMPOSER_POLICY_ADVISORIES_BLOCK: 0
+        run: composer install --no-interaction --no-progress
+
+      - name: Lint PHP files
+        run: find src tests extend.php -name '*.php' -exec php -l {} +
+
+      - name: Run unit tests
+        run: composer test
+
+  build:
+    name: JS / Build & Format
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: js/package-lock.json
+
+      - name: Install JS dependencies
+        run: npm --prefix js ci
+
+      - name: Check formatting
+        run: npm --prefix js run format-check
+
       - name: Build production JS
-        uses: flarum/action-build@2
-        with:
-          github_token: ${{ secrets.GITHUB_TOKEN }}
-          build_script: build
-          package_manager: npm
+        run: npm --prefix js run build
