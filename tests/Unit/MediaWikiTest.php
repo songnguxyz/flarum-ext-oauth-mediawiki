@@ -15,7 +15,7 @@ class MediaWikiTest extends TestCase
     {
         $repo = new class($settings) implements SettingsRepositoryInterface {
             /** @var array<string, mixed> */
-            private $items;
+            private array $items;
 
             public function __construct(array $items)
             {
@@ -27,23 +27,35 @@ class MediaWikiTest extends TestCase
                 return $this->items;
             }
 
-            public function get($key, $default = null)
+            public function get(string $key, mixed $default = null): mixed
             {
                 return $this->items[$key] ?? $default;
             }
 
-            public function set($key, $value)
+            public function set(string $key, mixed $value): void
             {
                 $this->items[$key] = $value;
             }
 
-            public function delete($keyLike)
+            public function delete(string $keyLike): void
             {
                 unset($this->items[$keyLike]);
             }
         };
 
         return new MediaWiki($repo);
+    }
+
+    public function testPkceIsDisabledAndAvatarUrlReturnsNull(): void
+    {
+        $provider = $this->makeProvider();
+        $user = new MediaWikiResourceOwner([
+            'sub' => '10',
+            'username' => 'ExampleUser',
+        ]);
+
+        $this->assertFalse($provider->pkceEnabled());
+        $this->assertNull($provider->avatarUrl($user, 'tok'));
     }
 
     public function testIconReturnsDefaultOrSanitizedCustomValue(): void

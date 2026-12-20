@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased] - 2.x
+
+### Changed
+- **Breaking**: Updated minimum requirements to **PHP 8.3+**, **Flarum `^2.0.0`**, and **`fof/oauth ^2.0.2`**.
+- Updated `MediaWiki` provider to match `fof/oauth` 2.x strict method signatures (`suggestions(Registration $registration, mixed $user, string $token): void`, `getProviderVerifiedEmail(mixed $user, string $token): ?string`).
+- Migrated admin frontend registration from `app.extensionData.for(...).registerPage(...)` to Flarum 2.x `Extend.Admin` (`js/src/admin/extend.ts`) importing `ConfigureWithOAuthPage` from `ext:fof/oauth/admin/components/ConfigureWithOAuthPage`.
+- Upgraded frontend build toolchain to `flarum-webpack-config ^3.1.0`, `flarum-tsconfig ^2.0.0`, `typescript ^5.9.3`, `webpack ^5.104.1`, `webpack-cli ^7.2.3`, and `prettier ^3.9.0`.
+- Added Composer `branch-alias` (`dev-2.x` -> `2.x-dev`) and updated CI workflow for PHP 8.3/8.4 and TypeScript typings checks.
+
+### Added
+- Implemented required `MediaWiki::pkceEnabled(): bool` (returning `false` for confidential MediaWiki OAuth2 clients).
+- Implemented `MediaWiki::avatarUrl(mixed $user, string $token): ?string` returning `null` explicitly to prevent fallback re-execution of `suggestions()` when linking existing accounts.
+
 ## [Unreleased] - 1.x
 
 ### Added

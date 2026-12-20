@@ -6,12 +6,20 @@ Log in to your Flarum forum with MediaWiki OAuth2. An addon for [FoF OAuth](http
 
 This extension enables users to authenticate with any MediaWiki installation that supports OAuth2 (MediaWiki 1.35+, with the [OAuth](https://mediawiki.org/wiki/Extension:OAuth) extension installed).
 
+## Requirements
+
+- **PHP** 8.3+
+- **Flarum** 2.x (`flarum/core ^2.0.0`)
+- **FoF OAuth** 2.x (`fof/oauth ^2.0.2`)
+
+> For Flarum 1.x support, use the `1.x` release line (`main` branch).
+
 ## Installation
 
 Install with composer:
 
 ```sh
-composer require songnguxyz/oauth-mediawiki
+composer require songnguxyz/oauth-mediawiki:^2.0
 php flarum migrate
 php flarum cache:clear
 ```

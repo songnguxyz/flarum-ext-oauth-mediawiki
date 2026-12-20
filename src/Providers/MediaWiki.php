@@ -22,10 +22,7 @@ class MediaWiki extends Provider
 {
     private const ICON_TOKEN_PATTERN = '/^[a-z0-9]+(?:-[a-z0-9]+)*$/i';
 
-    /**
-     * @var MediaWikiProvider
-     */
-    protected $provider;
+    protected ?MediaWikiProvider $provider = null;
 
     public function name(): string
     {
@@ -41,7 +38,7 @@ class MediaWiki extends Provider
     {
         $customIcon = $this->getSetting('icon');
 
-        if (is_string($customIcon)) {
+        if ($customIcon !== '') {
             $customIcon = $this->sanitizeIcon($customIcon);
 
             if ($customIcon !== '') {
@@ -74,15 +71,21 @@ class MediaWiki extends Provider
         ]);
     }
 
+    public function pkceEnabled(): bool
+    {
+        return false;
+    }
+
     public function options(): array
     {
         return ['scope' => []];
     }
 
-    public function suggestions(Registration $registration, $user, string $token)
+    /**
+     * @param MediaWikiResourceOwner $user
+     */
+    public function suggestions(Registration $registration, mixed $user, string $token): void
     {
-        /** @var MediaWikiResourceOwner $user */
-
         // Check if the user is blocked in the wiki
         if ($user->isBlocked()) {
             $expiry = $user->getBlockExpiry();
@@ -125,11 +128,22 @@ class MediaWiki extends Provider
     }
 
     /**
+     * MediaWiki does not expose a standard user avatar URL in its OAuth2 profile.
+     * Returning null explicitly avoids FoF OAuth re-running suggestions() on account link.
+     *
+     * @param MediaWikiResourceOwner $user
+     */
+    public function avatarUrl(mixed $user, string $token): ?string
+    {
+        return null;
+    }
+
+    /**
      * Return the user's email address only when MediaWiki confirms it is verified.
      *
      * @param MediaWikiResourceOwner $user
      */
-    public function getProviderVerifiedEmail($user, string $token): ?string
+    public function getProviderVerifiedEmail(mixed $user, string $token): ?string
     {
         if (!$user instanceof MediaWikiResourceOwner || !$user->isEmailConfirmed()) {
             return null;
