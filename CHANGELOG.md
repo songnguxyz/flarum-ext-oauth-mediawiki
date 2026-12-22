@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased] - 2.x
+## [2.0.0] - 2026-12-22
 
 ### Changed
 - **Breaking**: Updated minimum requirements to **PHP 8.3+**, **Flarum `^2.0.0`**, and **`fof/oauth ^2.0.2`**.
@@ -18,7 +18,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Implemented required `MediaWiki::pkceEnabled(): bool` (returning `false` for confidential MediaWiki OAuth2 clients).
 - Implemented `MediaWiki::avatarUrl(mixed $user, string $token): ?string` returning `null` explicitly to prevent fallback re-execution of `suggestions()` when linking existing accounts.
 
-## [Unreleased] - 1.x
+## [1.4.0] - 2026-12-22
 
 ### Added
 - Implemented `MediaWiki::getProviderVerifiedEmail()` to integrate with `fof/oauth` 1.8+ email trust and email synchronization, trusting only emails confirmed by MediaWiki (`confirmed_email` / `email_verified === true`).
