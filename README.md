@@ -1,6 +1,10 @@
 # Log In With MediaWiki
-![Log In With MediaWiki](https://flarum.org/extension/songnguxyz/oauth-mediawiki/open-graph-image)
-![License](https://img.shields.io/badge/license-MIT-blue.svg) [![Latest Stable Version](https://img.shields.io/packagist/v/songnguxyz/oauth-mediawiki.svg)](https://packagist.org/packages/songnguxyz/oauth-mediawiki) [![Total Downloads](https://img.shields.io/packagist/dt/songnguxyz/oauth-mediawiki.svg)](https://packagist.org/packages/songnguxyz/oauth-mediawiki)
+
+[![License](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE.md)
+[![Latest Stable Version](https://img.shields.io/packagist/v/songnguxyz/oauth-mediawiki.svg)](https://packagist.org/packages/songnguxyz/oauth-mediawiki)
+[![Total Downloads](https://img.shields.io/packagist/dt/songnguxyz/oauth-mediawiki.svg)](https://packagist.org/packages/songnguxyz/oauth-mediawiki)
+[![CI](https://img.shields.io/github/actions/workflow/status/songnguxyz/flarum-ext-oauth-mediawiki/build.yml?branch=2.x)](https://github.com/songnguxyz/flarum-ext-oauth-mediawiki/actions)
+[![Translation status](https://hosted.weblate.org/widget/flarum-ext-oauth-mediawiki/svg-badge.svg)](https://hosted.weblate.org/projects/flarum-ext-oauth-mediawiki/)
 
 Log in to your Flarum forum with MediaWiki OAuth2. An addon for [FoF OAuth](https://github.com/friendsofflarum/oauth).
 
